@@ -1,0 +1,16 @@
+# Local development PostgreSQL only. Not used for Render/Vercel production.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: keystone-postgres
+    environment:
+      POSTGRES_DB: keystone_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - keystone_pg_data:/var/lib/postgresql/data
+
+volumes:
+  keystone_pg_data:

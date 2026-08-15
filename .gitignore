@@ -1,0 +1,30 @@
+# Secrets and local environment (never commit real credentials)
+.env
+.env.*
+!.env.example
+!.env.development
+
+# Build artifacts and dependencies
+**/target/
+**/node_modules/
+**/dist/
+**/dist-ssr/
+uploads/
+
+# Logs
+*.log
+logs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

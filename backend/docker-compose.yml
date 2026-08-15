@@ -1,0 +1,25 @@
+# Optional local stack (Postgres + backend image). Not used for Render production.
+services:
+  postgres:
+    image: postgres:17
+    container_name: keystone-postgres
+    environment:
+      POSTGRES_DB: keystone_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+
+  backend:
+    build: .
+    container_name: keystone-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/keystone_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    volumes:
+      - ./uploads:/app/uploads
