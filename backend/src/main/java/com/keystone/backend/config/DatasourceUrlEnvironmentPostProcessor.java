@@ -2,72 +2,74 @@ package com.keystone.backend.config;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
+import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.PropertySource;
 
-import java.net.URI;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Converts Render-style postgres:// DATABASE_URL values to jdbc:postgresql://.
- * Local jdbc:postgresql:// URLs are left unchanged.
+ * Ensures datasource URL is JDBC-compatible before DataSource/Flyway/Hikari start.
+ * Converts Render {@code postgresql://} / {@code postgres://} values from
+ * {@code DATABASE_URL} or {@code SPRING_DATASOURCE_URL}.
+ * <p>
+ * Must be registered in {@code META-INF/spring.factories} (Spring Boot 3.5 loads EPPs
+ * via {@code SpringFactoriesLoader}, not the AutoConfiguration.imports-style path).
  */
-public class DatasourceUrlEnvironmentPostProcessor implements EnvironmentPostProcessor {
+public class DatasourceUrlEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
+
+    static final String PROPERTY_SOURCE_NAME = "keystoneDatasourceUrl";
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        String url = firstNonBlank(
+        String raw = firstNonBlank(
                 environment.getProperty("SPRING_DATASOURCE_URL"),
-                environment.getProperty("spring.datasource.url"),
-                environment.getProperty("DATABASE_URL"));
-        if (url == null || url.isBlank()) {
+                environment.getProperty("DATABASE_URL"),
+                environment.getProperty("spring.datasource.url"));
+        if (raw == null || raw.isBlank()) {
             return;
         }
-        if (!url.startsWith("postgres://") && !url.startsWith("postgresql://")) {
+
+        // Only rewrite Render-style schemes; leave jdbc:postgresql:// unchanged.
+        if (!raw.startsWith("postgres://") && !raw.startsWith("postgresql://")) {
             return;
         }
 
         try {
-            URI uri = URI.create(url);
-            String host = uri.getHost();
-            if (host == null || host.isBlank()) {
-                throw new IllegalArgumentException("missing host");
-            }
-            int port = uri.getPort() > 0 ? uri.getPort() : 5432;
-            String path = uri.getPath() != null ? uri.getPath() : "";
-            String db = path.startsWith("/") ? path.substring(1) : path;
-            String jdbc = "jdbc:postgresql://" + host + ":" + port + "/" + db;
-            if (uri.getQuery() != null && !uri.getQuery().isBlank()) {
-                jdbc += "?" + uri.getQuery();
-            }
+            PostgresJdbcUrl.Parsed parsed = PostgresJdbcUrl.parse(raw);
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("spring.datasource.url", parsed.jdbcUrl());
 
-            Map<String, Object> map = new HashMap<>();
-            map.put("spring.datasource.url", jdbc);
+            boolean usernameProvided = !blank(environment.getProperty("SPRING_DATASOURCE_USERNAME"))
+                    || !blank(environment.getProperty("DATABASE_USERNAME"));
+            boolean passwordProvided = !blank(environment.getProperty("SPRING_DATASOURCE_PASSWORD"))
+                    || !blank(environment.getProperty("DATABASE_PASSWORD"));
 
-            String userInfo = uri.getUserInfo();
-            if (userInfo != null && !userInfo.isBlank()) {
-                int colon = userInfo.indexOf(':');
-                String user = colon >= 0 ? userInfo.substring(0, colon) : userInfo;
-                String password = colon >= 0 ? userInfo.substring(colon + 1) : null;
-                if (blank(environment.getProperty("SPRING_DATASOURCE_USERNAME"))
-                        && blank(environment.getProperty("DATABASE_USERNAME"))
-                        && !user.isBlank()) {
-                    map.put("spring.datasource.username", user);
-                }
-                if (blank(environment.getProperty("SPRING_DATASOURCE_PASSWORD"))
-                        && blank(environment.getProperty("DATABASE_PASSWORD"))
-                        && password != null) {
-                    map.put("spring.datasource.password", password);
-                }
+            if (!usernameProvided && parsed.username() != null && !parsed.username().isBlank()) {
+                map.put("spring.datasource.username", parsed.username());
+            }
+            if (!passwordProvided && parsed.password() != null) {
+                map.put("spring.datasource.password", parsed.password());
             }
 
-            environment.getPropertySources().addFirst(new MapPropertySource("keystoneDatasourceUrl", map));
-        } catch (Exception ex) {
+            PropertySource<?> existing = environment.getPropertySources().get(PROPERTY_SOURCE_NAME);
+            if (existing != null) {
+                environment.getPropertySources().remove(PROPERTY_SOURCE_NAME);
+            }
+            environment.getPropertySources().addFirst(new MapPropertySource(PROPERTY_SOURCE_NAME, map));
+        } catch (RuntimeException ex) {
             throw new IllegalStateException(
-                    "DATABASE_URL / SPRING_DATASOURCE_URL must be a postgres:// or jdbc:postgresql:// URL",
+                    "DATABASE_URL / SPRING_DATASOURCE_URL must be a postgres://, postgresql://, or jdbc:postgresql:// URL",
                     ex);
         }
+    }
+
+    @Override
+    public int getOrder() {
+        // After application.properties / env are available; before DataSource creation.
+        return Ordered.LOWEST_PRECEDENCE;
     }
 
     private static String firstNonBlank(String... values) {

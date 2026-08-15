@@ -168,7 +168,7 @@ Set these on the Render web service. Do not commit values.
 
 | Variable | Purpose |
 |----------|---------|
-| `DATABASE_URL` | Postgres URL (`jdbc:postgresql://host:port/db` or Render `postgres://...`) |
+| `DATABASE_URL` | Render Postgres URL (`postgresql://...` or `postgres://...`). Converted automatically to `jdbc:postgresql://...` at startup. |
 | `DATABASE_USERNAME` | DB user (optional if user is in `DATABASE_URL`) |
 | `DATABASE_PASSWORD` | DB password (optional if password is in `DATABASE_URL`) |
 | `JWT_SECRET` | HMAC secret (required in production; min ~32 characters) |
