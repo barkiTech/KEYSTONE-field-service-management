@@ -132,15 +132,15 @@ Auth: token + role + userId + customerId + engineerId in local/session storage. 
 
 Authorize with Bearer JWT from `POST /api/auth/login`.
 
-### Docker (local only)
+### Docker (local Postgres)
 
-Root `docker-compose.yml` starts **PostgreSQL for local development**. It is not used for public Render/Vercel deployment.
+Root `docker-compose.yml` starts **PostgreSQL for local development** only.
 
 ```bash
 docker compose up -d
 ```
 
-Point `SPRING_DATASOURCE_URL` at the published port (`5433`). Optional `backend/docker-compose.yml` also builds a local backend image; Render does not require Docker.
+Point `SPRING_DATASOURCE_URL` at the published port (`5433`).
 
 ---
 
@@ -153,12 +153,12 @@ GitHub
   ↓
 Render PostgreSQL
   ↓
-Render Spring Boot backend
+Render Spring Boot backend (Docker)
   ↓
 Vercel React frontend
 ```
 
-Docker is **not** required on Render. Use a native Java web service with Root Directory `backend`.
+Render does **not** provide a native Java runtime. This Spring Boot backend is deployed to Render **using Docker** (`backend/Dockerfile` multi-stage Maven build).
 
 Vercel Root Directory: `frontend`.
 
@@ -186,11 +186,13 @@ Aliases (same meaning): `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` /
 
 Suggested Render settings:
 
+- **Language / runtime:** Docker
 - **Root Directory:** `backend`
-- **Runtime:** Java 21 (`system.properties` sets `java.runtime.version=21`)
-- **Build:** `./mvnw -DskipTests package`
-- **Start:** `java -jar target/backend-0.0.1-SNAPSHOT.jar`
+- **Dockerfile Path:** `Dockerfile`
+- **Branch:** `main`
 - **Health check:** `/swagger-ui.html` or `/v3/api-docs`
+
+The image builds with `./mvnw -B -DskipTests package` inside Docker and starts with `java -jar app.jar`. The app binds to Render’s `$PORT` via `server.port=${PORT:8080}`.
 
 If using Render’s External Database URL, append `?sslmode=require` when required by the provider.
 
