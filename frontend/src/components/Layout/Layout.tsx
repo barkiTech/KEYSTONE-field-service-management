@@ -29,12 +29,11 @@ function AppShellFrame({ children }: { children: ReactNode }) {
 
         <Box
           sx={{
-            flexGrow: 1,
+            flex: 1,
             minWidth: 0,
             minHeight: 0,
             display: "flex",
             flexDirection: "column",
-            width: "100%",
             overflow: "hidden",
           }}
         >

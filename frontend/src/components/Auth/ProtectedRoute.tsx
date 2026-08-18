@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { Box, CircularProgress, Typography } from "@mui/material";
 import { useAuth } from "../../context/AuthContext";
 
@@ -9,6 +9,9 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ roles }: ProtectedRouteProps) {
   const { isAuthenticated, loading, role } = useAuth();
   const location = useLocation();
+  const parentOutletContext = useOutletContext() as
+    | Record<string, unknown>
+    | undefined;
 
   if (loading) {
     return (
@@ -42,7 +45,8 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
     );
   }
 
-  return <Outlet />;
+  // Forward any parent outlet context (e.g. Layout's inAppShell flag).
+  return <Outlet context={parentOutletContext} />;
 }
 
 export default ProtectedRoute;
