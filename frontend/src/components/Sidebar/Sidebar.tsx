@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Box,
+  Collapse,
   Divider,
   Drawer,
   List,
@@ -14,6 +16,8 @@ import {
   useTheme,
 } from "@mui/material";
 import {
+  ExpandLess,
+  ExpandMore,
   Logout,
   Settings,
 } from "@mui/icons-material";
@@ -25,6 +29,8 @@ import {
 } from "../../context/SidebarContext";
 import {
   masterDataNav,
+  moreNav,
+  moreNavPaths,
   operationsNav,
   reportingNav,
   filterNavByRole,
@@ -144,13 +150,22 @@ function SidebarNavItem({
 
 function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
   const location = useLocation();
+  const theme = useTheme();
   const { role, logout } = useAuth();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const ops = filterNavByRole(operationsNav, role);
   const master = filterNavByRole(masterDataNav, role);
   const reporting = filterNavByRole(reportingNav, role);
+  const more = filterNavByRole(moreNav, role);
 
   const isActive = (path: string) => location.pathname === path;
+
+  useEffect(() => {
+    if (moreNavPaths.includes(location.pathname)) {
+      setMoreOpen(true);
+    }
+  }, [location.pathname]);
 
   const renderItems = (items: NavItem[]) =>
     items.map((item) => (
@@ -163,6 +178,54 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
       />
     ));
 
+  const moreToggle = (
+    <ListItemButton
+      onClick={() => setMoreOpen((prev) => !prev)}
+      sx={{
+        minHeight: 44,
+        justifyContent: collapsed ? "center" : "flex-start",
+        px: collapsed ? 1.5 : 2,
+        mx: 1,
+        mb: 0.5,
+        borderRadius: 1,
+        color: "text.primary",
+        "& .MuiListItemIcon-root": {
+          color: "text.secondary",
+          minWidth: collapsed ? 0 : 40,
+          justifyContent: "center",
+        },
+        "&:hover": {
+          bgcolor: "action.hover",
+        },
+        "&.Mui-focusVisible": {
+          outline: `2px solid ${theme.palette.primary.main}`,
+          outlineOffset: 2,
+        },
+      }}
+      aria-expanded={moreOpen}
+      aria-controls="sidebar-more-section"
+    >
+      <ListItemIcon>
+        <ExpandMore
+          sx={{
+            transform: moreOpen ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 0.2s ease",
+          }}
+        />
+      </ListItemIcon>
+      {!collapsed && (
+        <>
+          <ListItemText
+            primary="More"
+            slotProps={{
+              primary: { sx: { fontSize: "0.875rem", fontWeight: 600 } },
+            }}
+          />
+          {moreOpen ? <ExpandLess /> : <ExpandMore />}
+        </>
+      )}
+    </ListItemButton>
+  );
 
   return (
     <Box
@@ -226,6 +289,24 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
           <>
             <NavSectionLabel label="Reporting" collapsed={collapsed} />
             <List disablePadding>{renderItems(reporting)}</List>
+          </>
+        )}
+
+        {more.length > 0 && (
+          <>
+            <NavSectionLabel label="More" collapsed={collapsed} />
+            <List disablePadding>
+              {collapsed ? (
+                renderItems(more)
+              ) : (
+                <>
+                  {moreToggle}
+                  <Collapse in={moreOpen} timeout="auto" unmountOnExit id="sidebar-more-section">
+                    {renderItems(more)}
+                  </Collapse>
+                </>
+              )}
+            </List>
           </>
         )}
       </Box>
