@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Box,
-  Collapse,
   Divider,
   Drawer,
   List,
@@ -16,8 +14,6 @@ import {
   useTheme,
 } from "@mui/material";
 import {
-  ExpandLess,
-  ExpandMore,
   Logout,
   Settings,
 } from "@mui/icons-material";
@@ -29,9 +25,8 @@ import {
 } from "../../context/SidebarContext";
 import {
   masterDataNav,
-  moreNav,
-  moreNavPaths,
   operationsNav,
+  reportingNav,
   filterNavByRole,
   type NavItem,
 } from "./navigationConfig";
@@ -149,21 +144,13 @@ function SidebarNavItem({
 
 function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
   const location = useLocation();
-  const theme = useTheme();
   const { role, logout } = useAuth();
-  const [moreOpen, setMoreOpen] = useState(false);
 
   const ops = filterNavByRole(operationsNav, role);
   const master = filterNavByRole(masterDataNav, role);
-  const more = filterNavByRole(moreNav, role);
+  const reporting = filterNavByRole(reportingNav, role);
 
   const isActive = (path: string) => location.pathname === path;
-
-  useEffect(() => {
-    if (moreNavPaths.includes(location.pathname)) {
-      setMoreOpen(true);
-    }
-  }, [location.pathname]);
 
   const renderItems = (items: NavItem[]) =>
     items.map((item) => (
@@ -176,54 +163,6 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
       />
     ));
 
-  const moreToggle = (
-    <ListItemButton
-      onClick={() => setMoreOpen((prev) => !prev)}
-      sx={{
-        minHeight: 44,
-        justifyContent: collapsed ? "center" : "flex-start",
-        px: collapsed ? 1.5 : 2,
-        mx: 1,
-        mb: 0.5,
-        borderRadius: 1,
-        color: "text.primary",
-        "& .MuiListItemIcon-root": {
-          color: "text.secondary",
-          minWidth: collapsed ? 0 : 40,
-          justifyContent: "center",
-        },
-        "&:hover": {
-          bgcolor: "action.hover",
-        },
-        "&.Mui-focusVisible": {
-          outline: `2px solid ${theme.palette.primary.main}`,
-          outlineOffset: 2,
-        },
-      }}
-      aria-expanded={moreOpen}
-      aria-controls="sidebar-more-section"
-    >
-      <ListItemIcon>
-        <ExpandMore
-          sx={{
-            transform: moreOpen ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 0.2s ease",
-          }}
-        />
-      </ListItemIcon>
-      {!collapsed && (
-        <ListItemText
-          primary="More (placeholders)"
-          secondary={collapsed ? undefined : "Not part of F1–F9"}
-          slotProps={{
-            primary: { sx: { fontSize: "0.875rem", fontWeight: 600 } },
-            secondary: { sx: { fontSize: "0.7rem" } },
-          }}
-        />
-      )}
-      {!collapsed && (moreOpen ? <ExpandLess /> : <ExpandMore />)}
-    </ListItemButton>
-  );
 
   return (
     <Box
@@ -269,33 +208,26 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
       <Divider />
 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", py: 1 }}>
-        <NavSectionLabel label="Operations" collapsed={collapsed} />
-        <List disablePadding>{renderItems(ops)}</List>
+        {ops.length > 0 && (
+          <>
+            <NavSectionLabel label="Operations" collapsed={collapsed} />
+            <List disablePadding>{renderItems(ops)}</List>
+          </>
+        )}
 
-        <NavSectionLabel label="Master Data" collapsed={collapsed} />
-        <List disablePadding>{renderItems(master)}</List>
+        {master.length > 0 && (
+          <>
+            <NavSectionLabel label="Master Data" collapsed={collapsed} />
+            <List disablePadding>{renderItems(master)}</List>
+          </>
+        )}
 
-        <NavSectionLabel label="More" collapsed={collapsed} />
-        <List disablePadding>
-          {collapsed ? (
-            more.map((item) => (
-              <SidebarNavItem
-                key={item.path}
-                item={item}
-                selected={isActive(item.path)}
-                collapsed={collapsed}
-                onNavigate={onNavigate}
-              />
-            ))
-          ) : (
-            <>
-              {moreToggle}
-              <Collapse in={moreOpen} timeout="auto" unmountOnExit id="sidebar-more-section">
-                {renderItems(more)}
-              </Collapse>
-            </>
-          )}
-        </List>
+        {reporting.length > 0 && (
+          <>
+            <NavSectionLabel label="Reporting" collapsed={collapsed} />
+            <List disablePadding>{renderItems(reporting)}</List>
+          </>
+        )}
       </Box>
 
       <Divider />

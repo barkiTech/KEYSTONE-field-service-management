@@ -24,7 +24,7 @@ public class SiteController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','DISPATCHER','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','DISPATCHER')")
     public ResponseEntity<SiteResponse> createSite(
             @Valid @RequestBody SiteRequest request) {
 
@@ -49,7 +49,7 @@ public class SiteController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','DISPATCHER','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','DISPATCHER')")
     public ResponseEntity<SiteResponse> updateSite(
             @PathVariable Long id,
             @Valid @RequestBody SiteRequest request) {

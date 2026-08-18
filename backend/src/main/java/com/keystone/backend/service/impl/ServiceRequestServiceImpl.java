@@ -229,15 +229,6 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
             return mapToResponse(serviceRequestRepository.save(serviceRequest));
         }
 
-        if (user.isCustomer()) {
-            Site site = resolveSiteForCustomer(request.getSiteId(), user.getCustomerId());
-            serviceRequest.setTitle(request.getTitle());
-            serviceRequest.setDescription(request.getDescription());
-            serviceRequest.setPriority(request.getPriority());
-            serviceRequest.setSite(site);
-            return mapToResponse(serviceRequestRepository.save(serviceRequest));
-        }
-
         throw new AccessDeniedException("Access denied");
     }
 

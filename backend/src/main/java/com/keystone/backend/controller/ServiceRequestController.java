@@ -61,7 +61,7 @@ public class ServiceRequestController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','DISPATCHER','TECHNICIAN','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','DISPATCHER','TECHNICIAN')")
     public ServiceRequestResponse updateServiceRequest(
             @PathVariable Long id,
             @Valid @RequestBody ServiceRequestRequest request) {

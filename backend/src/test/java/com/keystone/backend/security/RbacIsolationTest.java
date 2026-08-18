@@ -13,8 +13,11 @@ import com.keystone.backend.repository.TimeLogRepository;
 import com.keystone.backend.repository.WorkOrderStatusHistoryRepository;
 import com.keystone.backend.service.EmailService;
 import com.keystone.backend.service.SlaCalculator;
+import com.keystone.backend.dto.request.ServiceRequestRequest;
+import com.keystone.backend.dto.request.SiteRequest;
 import com.keystone.backend.service.impl.CustomerServiceImpl;
 import com.keystone.backend.service.impl.ServiceRequestServiceImpl;
+import com.keystone.backend.service.impl.SiteServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,6 +73,9 @@ class RbacIsolationTest {
 
     @InjectMocks
     private ServiceRequestServiceImpl serviceRequestService;
+
+    @InjectMocks
+    private SiteServiceImpl siteService;
 
     @BeforeEach
     void stubRollups() {
@@ -195,5 +201,82 @@ class RbacIsolationTest {
 
         assertThrows(AccessDeniedException.class,
                 () -> serviceRequestService.deleteServiceRequest(20L));
+    }
+
+    @Test
+    void customerCannotUpdateServiceRequest() {
+        authenticate(principal("CUSTOMER", 10L, null));
+
+        Customer customer = new Customer();
+        customer.setId(10L);
+        customer.setCompanyName("Acme");
+
+        ServiceRequest sr = new ServiceRequest();
+        sr.setId(20L);
+        sr.setTitle("Job");
+        sr.setStatus("NEW");
+        sr.setCustomer(customer);
+
+        when(serviceRequestRepository.findByIdAndCustomerId(20L, 10L))
+                .thenReturn(Optional.of(sr));
+
+        ServiceRequestRequest request = new ServiceRequestRequest();
+        request.setTitle("Changed");
+        request.setDescription("Changed");
+        request.setPriority("HIGH");
+        request.setSiteId(1L);
+        request.setCustomerId(10L);
+
+        assertThrows(AccessDeniedException.class,
+                () -> serviceRequestService.updateServiceRequest(20L, request));
+    }
+
+    @Test
+    void customerCannotUpdateSite() {
+        authenticate(principal("CUSTOMER", 10L, null));
+
+        SiteRequest request = new SiteRequest();
+        request.setCustomerId(10L);
+        request.setSiteName("HQ");
+        request.setAddress("1 Main");
+        request.setCity("Austin");
+        request.setState("TX");
+        request.setPincode("78701");
+
+        assertThrows(AccessDeniedException.class,
+                () -> siteService.updateSite(1L, request));
+    }
+
+    @Test
+    void customerCannotCreateSite() {
+        authenticate(principal("CUSTOMER", 10L, null));
+
+        SiteRequest request = new SiteRequest();
+        request.setCustomerId(10L);
+        request.setSiteName("HQ");
+        request.setAddress("1 Main");
+        request.setCity("Austin");
+        request.setState("TX");
+        request.setPincode("78701");
+
+        assertThrows(AccessDeniedException.class,
+                () -> siteService.createSite(request));
+    }
+
+    @Test
+    void technicianCannotUpdateAnotherTechnicianWorkOrder() {
+        authenticate(principal("TECHNICIAN", null, 5L));
+
+        when(serviceRequestRepository.findByIdAndEngineerId(21L, 5L))
+                .thenReturn(Optional.empty());
+
+        ServiceRequestRequest request = new ServiceRequestRequest();
+        request.setTitle("Changed");
+        request.setDescription("Changed");
+        request.setPriority("HIGH");
+        request.setSiteId(1L);
+
+        assertThrows(AccessDeniedException.class,
+                () -> serviceRequestService.updateServiceRequest(21L, request));
     }
 }

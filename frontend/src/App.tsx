@@ -66,13 +66,15 @@ function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route path="/dispatcher-dashboard" element={<DispatcherDashboard />} />
-          <Route path="/kanban" element={<Kanban />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route element={<ProtectedRoute roles={["ADMIN", "MANAGER", "DISPATCHER"]} />}>
+            <Route path="/dispatcher-dashboard" element={<DispatcherDashboard />} />
+            <Route path="/kanban" element={<Kanban />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/customers" element={<Customers />} />
+            <Route path="/sites" element={<Sites />} />
+          </Route>
           <Route path="/users" element={<Users />} />
-          <Route path="/customers" element={<Customers />} />
           <Route path="/engineers" element={<Engineers />} />
-          <Route path="/sites" element={<Sites />} />
           <Route path="/stock-transfer" element={<StockTransfer />} />
           <Route path="/reports-analytics-dashboard" element={<ReportsAnalyticsDashboard />} />
           <Route path="/visitor-management" element={<VisitorManagement />} />
@@ -85,7 +87,9 @@ function AppRoutes() {
           <Route path="/space-occupancy-management" element={<SpaceOccupancyManagement />} />
           <Route path="/asset-lifecycle-management" element={<AssetLifecycleManagement />} />
           <Route path="/mobile-workforce-management" element={<MobileWorkforceManagement />} />
-          <Route path="/customer-self-service-portal" element={<CustomerSelfServicePortal />} />
+          <Route element={<ProtectedRoute roles={["CUSTOMER", "ADMIN", "MANAGER"]} />}>
+            <Route path="/customer-self-service-portal" element={<CustomerSelfServicePortal />} />
+          </Route>
           <Route path="/multi-tenant-management" element={<MultiTenantManagement />} />
           <Route path="/ai-predictive-analytics" element={<AIPredictiveAnalytics />} />
           <Route path="/role-permission-management" element={<RolePermissionManagement />} />
@@ -102,9 +106,14 @@ function AppRoutes() {
           <Route path="/quotations" element={<Quotations />} />
           <Route path="/expenses" element={<Expenses />} />
           <Route path="/payments" element={<Payments />} />
-          <Route path="/workorders" element={<WorkOrders />} />
+          <Route element={<ProtectedRoute roles={["ADMIN", "MANAGER", "DISPATCHER", "TECHNICIAN"]} />}>
+            <Route path="/workorders" element={<WorkOrders />} />
+          </Route>
           <Route path="/grn" element={<GRN />} />
-          <Route path="/reports" element={<Reports />} />
+          <Route element={<ProtectedRoute roles={["ADMIN", "MANAGER"]} />}>
+            <Route path="/reports" element={<Reports />} />
+            <Route path="/inventory" element={<Inventory />} />
+          </Route>
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/warehouse" element={<Warehouse />} />
@@ -114,8 +123,9 @@ function AppRoutes() {
           <Route path="/invoices" element={<Invoices />} />
           <Route path="/contracts" element={<Contracts />} />
           <Route path="/assets" element={<Assets />} />
-          <Route path="/technician-dashboard" element={<TechnicianDashboard />} />
-          <Route path="/inventory" element={<Inventory />} />
+          <Route element={<ProtectedRoute roles={["ADMIN", "MANAGER", "TECHNICIAN"]} />}>
+            <Route path="/technician-dashboard" element={<TechnicianDashboard />} />
+          </Route>
           <Route path="/settings" element={<Settings />} />
           <Route path="/profile" element={<Profile />} />
         </Route>

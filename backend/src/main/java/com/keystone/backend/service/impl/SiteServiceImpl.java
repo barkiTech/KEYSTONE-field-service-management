@@ -36,18 +36,16 @@ public class SiteServiceImpl implements SiteService {
     public SiteResponse createSite(SiteRequest request) {
         UserPrincipal user = SecurityUtils.currentUser();
 
+        if (user.isCustomer()) {
+            throw new AccessDeniedException("Access denied");
+        }
+
         Long customerId;
         if (user.isOperationalStaff()) {
             if (request.getCustomerId() == null) {
                 throw new RuntimeException("Customer is required");
             }
             customerId = request.getCustomerId();
-        } else if (user.isCustomer()) {
-            if (user.getCustomerId() == null) {
-                throw new AccessDeniedException("Customer account is not linked to a customer record");
-            }
-            // Never trust body customerId for CUSTOMER
-            customerId = user.getCustomerId();
         } else {
             throw new AccessDeniedException("Access denied");
         }
@@ -137,6 +135,10 @@ public class SiteServiceImpl implements SiteService {
     public SiteResponse updateSite(Long id, SiteRequest request) {
         UserPrincipal user = SecurityUtils.currentUser();
 
+        if (user.isCustomer()) {
+            throw new AccessDeniedException("Access denied");
+        }
+
         Site site;
         Long customerId;
 
@@ -147,14 +149,6 @@ public class SiteServiceImpl implements SiteService {
                 throw new RuntimeException("Customer is required");
             }
             customerId = request.getCustomerId();
-        } else if (user.isCustomer()) {
-            if (user.getCustomerId() == null) {
-                throw new AccessDeniedException("Customer account is not linked to a customer record");
-            }
-            site = siteRepository.findByIdAndCustomerId(id, user.getCustomerId())
-                    .orElseThrow(() -> new AccessDeniedException("Access denied"));
-            // Never trust body customerId for CUSTOMER
-            customerId = user.getCustomerId();
         } else {
             throw new AccessDeniedException("Access denied");
         }
