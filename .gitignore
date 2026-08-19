@@ -1,14 +1,26 @@
-# Secrets and local environment (never commit real credentials)
+# Secrets and local environment
 .env
 .env.*
 !.env.example
 !.env.development
 
-# Build artifacts and dependencies
-**/target/
+# Dependencies
+node_modules/
 **/node_modules/
+
+# Java / Maven build artifacts
+target/
+**/target/
+*.class
+
+# Frontend build artifacts
+dist/
 **/dist/
+dist-ssr/
 **/dist-ssr/
+build/
+
+# Uploaded/local files
 uploads/
 
 # Logs
@@ -18,8 +30,8 @@ logs/
 # OS / IDE
 .DS_Store
 Thumbs.db
-.idea/
 .vscode/
+.idea/
 *.iml
 *.iws
 *.ipr
@@ -28,3 +40,12 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+*.tmp
+*.temp
